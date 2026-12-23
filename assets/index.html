@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Taipan!</title>
+<style>
+:root{--bg:#04100a;--fg:#5dff9b;--dim:#2c8f55;--low:#0d2a1a}
+[data-theme=amber]{--bg:#120b02;--fg:#ffb841;--dim:#a06a1a;--low:#2e1e08}
+[data-theme=white]{--bg:#0b0c0e;--fg:#e8ecef;--dim:#8a9298;--low:#23272b}
+[data-theme=c64]{--bg:#352879;--fg:#b9aeff;--dim:#8678d6;--low:#46389a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{color:var(--fg);font:15px/1.35 "Droid Sans Mono","Roboto Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;user-select:none;-webkit-user-select:none}
+#app{height:100vh;height:100dvh;display:grid;grid-template:auto auto minmax(70px,1fr) auto/1fr;gap:6px;
+ padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+#firm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:var(--fg);background:var(--low);border:1px solid var(--dim);border-radius:3px;min-height:44px;padding:4px 8px;touch-action:manipulation}
+button:active{background:var(--fg);color:var(--bg)}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+button[disabled]{color:var(--dim);background:transparent;border-color:var(--low)}
+button small{display:block;color:var(--dim);font-size:12px}
+button:active small{color:var(--bg)}
+#view{min-width:0}
+#view>section{display:none}
+#view>section.on{display:block}
+.box{border:1px solid var(--dim);padding:6px 8px}
+#facts{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;margin-bottom:6px}
+#facts div span{display:block;color:var(--dim);font-size:12px}
+#facts b{font-weight:700;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+#goods th{color:var(--dim);font-weight:400;font-size:12px;text-align:right;padding:0 0 2px}
+#goods th:first-child,#goods td:first-child{text-align:left}
+#goods td{text-align:right;padding:1px 0}
+#goods tr.sel td{background:var(--low)}
+#foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px;color:var(--dim);font-size:13px;margin-top:4px}
+#foot b{color:var(--fg)}
+#report{overflow:auto;min-height:0;border-top:1px solid var(--low);padding-top:4px}
+#report p{margin:0 0 4px;white-space:pre-wrap}
+#report p.h{color:var(--dim)}
+#report p.big{font-weight:700}
+#bottom{display:grid;gap:6px}
+#ask{min-height:20px;font-weight:700}
+#acts{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}
+#acts.one{grid-template-columns:1fr}
+#acts.three{grid-template-columns:repeat(3,1fr)}
+#acts.four{grid-template-columns:repeat(4,1fr)}
+#acts .wide{grid-column:1/-1}
+#acts .half{grid-column:span 2}
+#entry{grid-column:1/-1;border:1px solid var(--fg);padding:8px 10px;font-size:22px;text-align:right;min-height:46px;background:var(--low)}
+#entry input{all:unset;width:100%;text-align:left;font-size:20px;user-select:text;-webkit-user-select:text}
+.quick{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.quick button{flex:1 1 auto}
+#title pre{font-size:clamp(9px,3.2vw,16px);line-height:1.25;text-align:center;margin:8px 0;font-weight:700}
+#title p{text-align:center;color:var(--dim);margin:4px 0}
+svg text{font:12px "Droid Sans Mono","Roboto Mono",Menlo,monospace;fill:var(--fg)}
+#map svg{display:block;width:100%;max-height:42vh}
+#map .port{cursor:pointer}
+#map .port circle.dot{fill:var(--fg)}
+#map .port.here circle.dot{fill:var(--bg);stroke:var(--fg);stroke-width:2}
+#map .port.off{opacity:.45}
+#map .ring{fill:none;stroke:var(--dim);stroke-dasharray:2 2}
+#map .grid{stroke:var(--low)}
+#battle .bt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#fleet{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
+.ship{font-size:clamp(10px,3vw,15px);line-height:1.05;text-align:center;margin:0;min-height:3.3em;transition:transform .5s,opacity .5s}
+.ship.hit{color:var(--bg);background:var(--fg)}
+.ship.sink{transform:translateY(40%);opacity:0}
+.ship.empty{opacity:0}
+body.ouch #app{animation:ouch .25s}
+@keyframes ouch{0%,100%{background:var(--bg)}40%{background:var(--dim)}}
+#paneel{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));z-index:2}
+#paneel>div{max-width:560px;margin:auto}
+#paneel[hidden]{display:none}
+h1,h2{font-size:22px;margin-bottom:12px}h2{font-size:16px;margin:20px 0 8px}
+#paneel p{margin:8px 0}
+#paneel td{padding:5px 0;border-bottom:1px solid var(--low)}#paneel td:last-child{text-align:right}
+.keus{display:grid;gap:6px}.keus button{text-align:left}
+.aan{background:var(--fg)!important;color:var(--bg)!important}.aan small{color:var(--bg)}
+.rij{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vol{width:100%;margin-top:8px}
+body.scan::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+@media (orientation:landscape) and (max-height:600px){
+ #app{grid-template-columns:minmax(0,1.1fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h h" "v r" "v b";column-gap:14px}
+ header{grid-area:h}#view{grid-area:v;overflow:auto;min-height:0}#report{grid-area:r}#bottom{grid-area:b}
+ #map svg{max-height:calc(100dvh - 70px)}
+ button{min-height:38px}#entry{min-height:38px;padding:4px 10px}
+}
+@media (min-width:700px) and (min-height:700px){body{font-size:19px}#app{max-width:820px;margin:0 auto}#acts{gap:8px}button{min-height:56px}button small{font-size:14px}#facts div span,#goods th{font-size:14px}#foot{font-size:15px}.ship{font-size:20px}#map svg{max-height:48vh}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><div id="firm">TAIPAN!</div><button id="bmenu">Menu</button></header>
+ <div id="view">
+  <section id="title"><pre>
+ _____  _    ___ ____   _    _   _ _
+|_   _|/ \  |_ _|  _ \ / \  | \ | | |
+  | | / _ \  | || |_) / _ \ |  \| | |
+  | |/ ___ \ | ||  __/ ___ \| |\  |_|
+  |_/_/   \_\___|_| /_/   \_\_| \_(_)</pre>
+   <p>A game based on the China trade of the 1800's</p>
+   <p>Based on Taipan! by Art Canfil (1982)</p></section>
+  <section id="port"><div class="box">
+   <div id="facts"></div>
+   <table id="goods"></table>
+   <div id="foot"></div></div></section>
+  <section id="map"></section>
+  <section id="battle"><div class="box">
+   <div class="bt"><b id="b-top"></b><span id="b-more"></span></div>
+   <div id="fleet"></div>
+   <div class="bt"><span id="b-sea"></span><span id="b-guns"></span></div></div></section>
+ </div>
+ <div id="report" role="log" aria-live="polite"></div>
+ <div id="bottom"><div id="ask"></div><div id="acts"></div></div>
+</div>
+<div id="paneel" hidden><div></div></div>
+<script>
+'use strict';
+/* ---------- Game data (from the 1982 original, as in Jay Link's terminal port) ---------- */
+const PORTS=['','Hong Kong','Shanghai','Nagasaki','Saigon','Manila','Singapore','Batavia'];
+const GOODS=['Opium','Silk','Arms','General'];
+const LONG=['Opium','Silk','Arms','General Cargo'];
+const BASE=[[1000,11,16,15,14,12,10,13],[100,11,14,15,16,10,13,12],[10,12,16,10,11,13,14,15],[1,10,11,12,13,14,15,16]];
+const MONTHS=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SHAPE=['Critical','Poor','Fair','Good','Prime','Perfect'];
+const RATINGS=[['Ma Tsu',50000,'50,000 and over'],['Master Taipan',8000,'8,000 to 49,999'],['Taipan',1000,'1,000 to 7,999'],['Compradore',500,'500 to 999'],['Galley Hand',-Infinity,'less than 500']];
+const WAREHOUSE=10000,GENERIC=1,LI_YUEN=2;
+const GEO={1:[114.2,22.3],2:[121.5,31.2],3:[129.9,32.8],4:[106.7,10.8],5:[121,14.6],6:[103.8,1.3],7:[106.8,-6.2]};
+
+/* ---------- Storage ---------- */
+const $=i=>document.getElementById(i),KEY='taipan.v1';
+let D={set:{theme:'green',scan:true,sound:true,vibrate:true,speed:'normal'},hi:[],st:{games:0,voyages:0,sunk:0,booty:0,storms:0,millionaires:0,best:0},game:null};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)D={set:{...D.set,...s.set},hi:s.hi||[],st:{...D.st,...s.st},game:s.game||null}}catch(e){}
+const save=()=>{D.game=G;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const S=D.set;
+let G=D.game;
+
+/* ---------- Random numbers (seeded, so a resumed voyage plays out the same) ---------- */
+function rnd(){let t=(G.rng=(G.rng+0x6D2B79F5)>>>0);t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+const randi=n=>n>=1?Math.floor(rnd()*Math.floor(n)):0;
+const months=()=>(G.year-1860)*12+G.month;
+const status=()=>Math.max(0,100-Math.floor(G.damage/G.capacity*100));
+const shape=s=>SHAPE[Math.min(5,Math.floor(s/20))];
+const inUse=()=>G.hkw.reduce((a,b)=>a+b,0);
+function fancy(n){n=Math.floor(n);const a=Math.abs(n),s=n<0?'-':'';
+ if(a>=1e8)return s+Math.floor(a/1e6)+' Million';
+ if(a>=1e7)return s+(Math.floor(a/1e5)/10).toFixed(1)+' Million';
+ if(a>=1e6)return s+(Math.floor(a/1e4)/100).toFixed(2)+' Million';
+ return s+a.toLocaleString('en-US')}
+function setPrices(){for(let i=0;i<4;i++)G.price[i]=Math.floor(BASE[i][G.port]/2)*(randi(3)+1)*BASE[i][0]}
+function newGame(firm,withGuns){
+ G={firm,cash:withGuns?0:400,debt:withGuns?0:5000,bank:0,guns:withGuns?5:0,capacity:60,hold:withGuns?10:60,damage:0,
+  port:1,month:1,year:1860,li:0,wuWarn:0,wuBailout:0,bp:withGuns?7:10,ec:20,ed:.5,hg:[0,0,0,0],hkw:[0,0,0,0],price:[0,0,0,0],
+  rng:(Math.random()*4294967296)>>>0,phase:'events',dest:0,voyages:0,sunk:0};
+ setPrices();
+}
+
+/* ---------- Sound ---------- */
+let ac;
+function audio(){if(!S.sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
+function beep(f,t=.06,to=f,type='square',v=.05){const a=audio();if(!a)return;try{
+ const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+t);
+ g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0005,n+t);o.connect(g).connect(a.destination);o.start();o.stop(n+t)}catch(e){}}
+function boom(v=.25,t=.35,f=900){const a=audio();if(!a)return;try{const n=a.currentTime,len=Math.floor(a.sampleRate*t),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+ const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='lowpass';fl.frequency.value=f;g.gain.value=v;s.connect(fl).connect(g).connect(a.destination);s.start(n)}catch(e){}}
+const buzz=p=>{if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+const coin=()=>[880,1320].forEach((f,i)=>setTimeout(()=>beep(f,.08,f,'square',.04),i*70));
+
+/* ---------- Screen ---------- */
+function theme(){document.documentElement.dataset.theme=S.theme;document.body.classList.toggle('scan',S.scan)}
+function view(id){for(const s of $('view').children)s.classList.toggle('on',s.id===id)}
+function render(){
+ if(!G){$('firm').textContent='TAIPAN!';return}
+ $('firm').textContent=`Firm: ${G.firm}, ${PORTS[G.port]}`;
+ const st=status();
+ $('facts').innerHTML=[['Date',`15 ${MONTHS[G.month]} ${G.year}`],['Location',PORTS[G.port]],['Debt',fancy(G.debt)],
+  ['Cash',fancy(G.cash)],['Bank',fancy(G.bank)],['Ship status',`${shape(st)}:${st}`]].map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+ $('goods').innerHTML='<tr><th>Prices here</th><th>Price</th><th>Hold</th><th>Warehouse</th></tr>'+
+  GOODS.map((g,i)=>`<tr><td>${g}</td><td>${fancy(G.price[i])}</td><td>${fancy(G.hg[i])}</td><td>${fancy(G.hkw[i])}</td></tr>`).join('');
+ const w=inUse();
+ $('foot').innerHTML=`<span>Hold <b>${G.hold<0?'Overloaded':fancy(G.hold)+' free'}</b> of ${fancy(G.capacity)}</span><span>Guns <b>${G.guns}</b></span><span>Warehouse <b>${fancy(WAREHOUSE-w)}</b> vacant</span>`;
+}
+const R=$('report');
+function log(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.className=c;R.appendChild(p);while(R.children.length>80)R.firstChild.remove();R.scrollTop=R.scrollHeight}
+function clearLog(){R.innerHTML=''}
+
+/* ---------- Asking the player ---------- */
+class Abort extends Error{}
+class GameOver extends Error{}
+let pending=null,keys=null,mapPick=null,skip=null;
+function settle(v){const p=pending;pending=null;keys=null;mapPick=null;$('ask').textContent='';$('acts').innerHTML='';if(p)p.res(v)}
+function prompt_(text,cls,build){
+ return new Promise((res,rej)=>{pending={res,rej};$('ask').textContent=text||'';const a=$('acts');a.innerHTML='';a.className=cls||'';keys={};build(a);R.scrollTop=R.scrollHeight});
+}
+function btn(label,sub,fn,cls){const b=document.createElement('button');b.innerHTML=label+(sub?`<small>${sub}</small>`:'');if(cls)b.className=cls;
+ if(fn)b.onclick=()=>{beep(700,.02,700,'square',.02);fn()};else b.disabled=true;return b}
+/* opts: [{v,label,sub,key,off,cls}] */
+function choose(text,opts,cls){return prompt_(text,cls||(opts.length===1?'one':''),a=>{
+ for(const o of opts){a.appendChild(btn(o.label,o.sub,o.off?null:()=>settle(o.v),o.cls));if(o.key&&!o.off)keys[o.key.toLowerCase()]=o.v}})}
+async function yesno(text){return await choose(text,[{v:true,label:'Yes',key:'y'},{v:false,label:'No',key:'n'}])==true}
+function cont(label='Continue'){return choose('',[{v:1,label,key:'Enter'}],'one')}
+async function note(t,c){log(t,c);await cont()}
+/* number entry with keypad; quick: [{label,v}] */
+function amount(text,quick=[]){let val='';return prompt_(text,'four',a=>{
+ const e=document.createElement('div');e.id='entry';e.textContent='0';a.appendChild(e);
+ const show=()=>{e.textContent=val?Number(val).toLocaleString('en-US'):'0'};
+ if(quick.length){const q=document.createElement('div');q.className='quick';for(const k of quick)q.appendChild(btn(k.label,null,()=>settle(Math.max(0,Math.floor(k.v)))));a.appendChild(q)}
+ const press=d=>{if(d==='del')val=val.slice(0,-1);else if(d==='clr')val='';else if(val.length<12)val=(val+d).replace(/^0+(?=\d)/,'');show()};
+ for(const k of['7','8','9','del','4','5','6','clr','1','2','3','cancel','0','ok']){
+  const lab={del:'Del',clr:'Clear',cancel:'Cancel',ok:'OK'}[k]||k;
+  const b=btn(lab,null,()=>{if(k==='ok')settle(val?Number(val):0);else if(k==='cancel')settle(null);else press(k)},k==='0'||k==='ok'?'half':'');
+  a.appendChild(b)}
+ for(let d=0;d<10;d++)keys[String(d)]=()=>press(String(d));
+ keys.backspace=()=>press('del');keys.enter=()=>settle(val?Number(val):0);keys.escape=()=>settle(null);
+})}
+function textIn(text,def,max){return prompt_(text,'one',a=>{
+ const e=document.createElement('div');e.id='entry';const i=document.createElement('input');i.maxLength=max;i.value=def;i.autocapitalize='words';i.spellcheck=false;
+ e.appendChild(i);a.appendChild(e);const ok=()=>settle(i.value.trim()||def);
+ i.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ok()}};a.appendChild(btn('OK',null,ok));setTimeout(()=>i.focus(),50)})}
+/* a pause that a tap cuts short */
+const SPEED={slow:1.6,normal:1,fast:.45,instant:0};
+function wait(ms){ms*=SPEED[S.speed]??1;if(!ms)return Promise.resolve();return new Promise((res,rej)=>{const t=setTimeout(done,ms);function done(){clearTimeout(t);skip=null;pending=null;res()}skip=done;pending={res:done,rej:e=>{clearTimeout(t);skip=null;rej(e)}}})}
+document.addEventListener('pointerdown',e=>{if(skip&&!e.target.closest('#paneel,#bmenu'))skip()});
+
+/* ---------- Map ---------- */
+function mapSvg(sel,ship){
+ const W=340,H=330,x=l=>92+(l-100)/30*(W-184),y=b=>16+(35-b)/43*(H-32);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the China Sea">`;
+ for(let l=105;l<=130;l+=5)s+=`<line class="grid" x1="${x(l)}" y1="0" x2="${x(l)}" y2="${H}"/>`;
+ for(let b=-5;b<=35;b+=10)s+=`<line class="grid" x1="0" y1="${y(b)}" x2="${W}" y2="${y(b)}"/>`;
+ for(let p=1;p<=7;p++){const[l,b]=GEO[p],cx=x(l),cy=y(b),here=G&&p===G.port,left=[2,4,6,7].includes(p)?0:1;
+  s+=`<g class="port${here?' here':''}${sel&&here?' off':''}" data-p="${p}"><circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>${sel&&!here?`<circle class="ring" cx="${cx}" cy="${cy}" r="11"/>`:''}<circle class="dot" cx="${cx}" cy="${cy}" r="5"/>`+
+   `<text x="${left?cx+12:cx-12}" y="${cy+4}" text-anchor="${left?'start':'end'}">${p} ${PORTS[p]}</text></g>`}
+ if(ship)s+=`<text id="shipmark" x="${x(ship[0])}" y="${y(ship[1])+4}" text-anchor="middle" style="font-weight:700">&lt;*&gt;</text>`;
+ $('map').innerHTML=s+'</svg>';
+ return{x,y};
+}
+$('map').addEventListener('click',e=>{const g=e.target.closest('.port');if(g&&mapPick)mapPick(+g.dataset.p)});
+async function sailAnim(from,to){
+ view('map');const m=mapSvg(false,GEO[from]),mk=$('shipmark'),[a,b]=GEO[from],[c,d]=GEO[to];
+ const ms=1400*(SPEED[S.speed]??1);if(!ms)return;const t0=performance.now();let stop=false;
+ await new Promise((res,rej)=>{const done=()=>{stop=true;skip=null;pending=null;res()};skip=done;pending={res:done,rej:e=>{stop=true;skip=null;rej(e)}};
+  (function f(){if(stop)return;const t=Math.min(1,(performance.now()-t0)/ms);
+  mk.setAttribute('x',m.x(a+(c-a)*t));mk.setAttribute('y',m.y(b+(d-b)*t)+4);if(t<1)requestAnimationFrame(f);else done()})()});
+}
+
+/* ---------- Title and new firm ---------- */
+async function title(){
+ view('title');render();clearLog();
+ log('Taipan, welcome to the China Sea of 1860.','h');
+ const firm=await textIn('Taipan, what will you name your firm?',D.lastFirm||'Taipan & Co.',22);
+ D.lastFirm=firm;
+ const c=await choose('Do you want to start . . .',[{v:1,label:'1) With cash',sub:'and a debt',key:'1'},{v:2,label:'2) With five guns',sub:'no cash, but no debt!',key:'2'}]);
+ newGame(firm,c===2);D.st.games++;save();
+ clearLog();log(`${G.firm} opens its doors in Hong Kong. Good joss, Taipan!`,'h');
+}
+
+/* ---------- In port ---------- */
+async function portEvents(){
+ view('port');render();
+ const t=months();
+ if(G.port===1&&G.li===0&&G.cash>0){                                     // Li Yuen asks for a donation
+  let i=1.8,j=0;if(t>12){j=randi(1000*t)+1000*t;i=1}
+  const amt=Math.floor(G.cash/i*rnd()+j);
+  if(await yesno(`Li Yuen asks ${fancy(amt)} in donation to the temple of Tin Hau, the Sea Goddess. Will you pay?`)){
+   if(amt<=G.cash){G.cash-=amt;G.li=1;coin()}
+   else if(await yesno('Taipan, you do not have enough cash!! Do you want Elder Brother Wu to make up the difference for you?')){
+    G.debt+=amt-G.cash;G.cash=0;G.li=1;render();
+    await note("Elder Brother has given Li Yuen the difference between what he wanted and your cash on hand and added the same amount to your debt.")}
+   else{G.cash=0;render();await note('Very well. Elder Brother Wu will not pay Li Yuen the difference. I would be very wary of pirates if I were you, Taipan.')}
+   render()}
+ }
+ if(G.port===1&&G.damage>0){                                             // McHenry offers repairs
+  if(await yesno("Taipan, Mc Henry from the Hong Kong Shipyards has arrived!! He says, \"I see ye've a wee bit of damage to yer ship. Will ye be wanting repairs?\"")){
+   const pct=Math.floor(G.damage/G.capacity*100);
+   const br=Math.floor((Math.floor(Math.floor(60*(t+3)/4)*rnd())+Math.floor(25*(t+3)/4))*Math.floor(G.capacity/50))||1;
+   const price=br*G.damage+1;
+   log(`"Och, 'tis a pity to be ${pct}% damaged. We can fix yer whole ship for ${fancy(price)}, or make partial repairs if you wish."`);
+   for(;;){let n=await amount('How much will ye spend?',[{label:`All ${fancy(Math.min(price,G.cash))}`,v:Math.min(price,G.cash)}]);
+    if(!n)break;if(n>price)n=price;
+    if(n<=G.cash){G.cash-=n;G.damage=Math.max(0,G.damage-Math.floor(n/br+.5));if(n===price)G.damage=0;render();break}
+    log(`Taipan, you have only ${fancy(G.cash)} in cash.`)}
+  }}
+ if(G.port===1&&G.debt>=10000&&G.wuWarn===0){                            // Wu sends his braves
+  const braves=randi(100)+50;
+  await note(`Elder Brother Wu has sent ${braves} braves to escort you to the Wu mansion, Taipan.`);
+  await note("Elder Brother Wu reminds you of the Confucian ideal of personal worthiness, and how this applies to paying one's debts.");
+  await note('He is reminded of a fabled barbarian who came to a bad end, after not caring for his obligations.\n\nHe hopes no such fate awaits you, his friend, Taipan.');
+  G.wuWarn=1}
+ if(G.port===1)await wu();
+ if(randi(4)===0){if(randi(2)===0)await newShip();else if(G.guns<1000)await newGun()}
+ if(G.port!==1&&randi(18)===0&&G.hg[0]>0){                               // opium seized
+  const fine=Math.floor(G.cash/1.8*rnd()+1);G.hold+=G.hg[0];G.hg[0]=0;G.cash=Math.max(0,G.cash-fine);render();buzz(80);
+  await note(`Bad Joss!! The local authorities have seized your Opium cargo and have also fined you ${fancy(fine)}, Taipan!`)}
+ if(randi(50)===0&&inUse()>0){                                           // warehouse theft
+  for(let i=0;i<4;i++)G.hkw[i]=Math.floor(G.hkw[i]/1.8*rnd());render();
+  await note('Messenger reports large theft from warehouse, Taipan.')}
+ if(randi(20)===0){if(G.li>0)G.li++;if(G.li===4)G.li=0}                  // Li Yuen's protection wears off
+ if(G.port!==1&&G.li===0&&randi(4)!==0)
+  await note("Li Yuen has sent a Lieutenant, Taipan. He says his admiral wishes to see you in Hong Kong, posthaste!");
+ if(randi(9)===0){                                                       // price shock
+  const i=randi(4);
+  if(randi(2)===0){G.price[i]=Math.floor(G.price[i]/5);render();await note(`Taipan!! The price of ${LONG[i]} has dropped to ${fancy(G.price[i])}!!`)}
+  else{G.price[i]=G.price[i]*(randi(5)+5);render();await note(`Taipan!! The price of ${LONG[i]} has risen to ${fancy(G.price[i])}!!`)}}
+ if(G.cash>25000&&randi(20)===0){                                        // mugged
+  const n=Math.floor(G.cash/1.4*rnd());G.cash-=n;render();buzz([60,40,60]);
+  await note(`Bad Joss!! You've been beaten up and robbed of ${fancy(n)} in cash, Taipan!!`)}
+ render();
+}
+async function wu(){
+ if(!await yesno('Do you have business with Elder Brother Wu, the moneylender?'))return;
+ if(G.cash===0&&G.bank===0&&G.guns===0&&G.hg.every(x=>!x)&&G.hkw.every(x=>!x)){
+  const i=randi(1500)+500,j=randi(2000)*G.wuBailout+1500;
+  if(await yesno(`Elder Brother is aware of your plight, Taipan. He is willing to loan you an additional ${fancy(i)} if you will pay back ${fancy(j)}. Are you willing, Taipan?`)){
+   G.cash+=i;G.debt+=j;G.wuBailout++;render();await note('Very well, Taipan. Good joss!!')}
+  else await note('Very well, Taipan, the offer stands.');
+  return}
+ if(G.cash>0&&G.debt>0)for(;;){
+  let n=await amount('How much do you wish to repay him?',[{label:`All ${fancy(Math.min(G.cash,G.debt))}`,v:Math.min(G.cash,G.debt)}]);
+  if(!n)break;
+  if(n<=G.cash){if(n>G.debt)n=G.debt;G.cash-=n;G.debt-=n;render();coin();break}
+  log(`Taipan, you have only ${fancy(G.cash)} in cash.`)}
+ for(;;){
+  const n=await amount('How much do you wish to borrow?',[{label:`Most ${fancy(G.cash*2)}`,v:G.cash*2}]);
+  if(!n)break;
+  if(n<=G.cash*2){G.debt+=n;G.cash+=n;render();break}
+  log("He won't loan you so much, Taipan!")}
+ render();
+ if(G.debt>20000&&G.cash>0&&randi(5)===0){
+  const n=randi(3)+1;G.cash=0;render();buzz([60,40,160]);
+  await note(`Bad joss!! ${n} of your bodyguards have been killed by cutthroats and you have been robbed of all of your cash, Taipan!!`)}
+}
+async function newShip(){
+ const t=months(),amt=randi(Math.floor(1000*(t+5)/6))*Math.floor(G.capacity/50)+1000;
+ if(G.cash<amt)return;
+ if(await yesno(`Do you wish to trade in your ${G.damage>0?'damaged':'fine'} ship for one with 50 more capacity by paying an additional ${fancy(amt)}, Taipan?`)){
+  G.cash-=amt;G.hold+=50;G.capacity+=50;G.damage=0;render();coin()}
+ if(randi(2)===0&&G.guns<1000)await newGun();
+}
+async function newGun(){
+ const t=months(),amt=randi(Math.floor(1000*(t+5)/6))+500;
+ if(G.cash<amt||G.hold<10)return;
+ if(await yesno(`Do you wish to buy a ship's gun for ${fancy(amt)}, Taipan?`)){G.cash-=amt;G.hold-=10;G.guns++;render();coin()}
+}
+const goodsOpts=(sub,off)=>GOODS.map((g,i)=>({v:i,label:LONG[i],sub:sub(i),key:g[0],off:off&&off(i)})).concat([{v:-1,label:'Never mind',key:'Escape'}]);
+async function portMenu(){
+ for(;;){
+  view('port');render();save();
+  const hk=G.port===1,opts=[{v:'b',label:'Buy',key:'b'},{v:'s',label:'Sell',key:'s'}];
+  if(hk)opts.push({v:'v',label:'Visit bank',key:'v'},{v:'t',label:'Transfer cargo',key:'t'});
+  opts.push({v:'q',label:'Quit trading',sub:'set sail',key:'q'});
+  if(hk&&G.cash+G.bank>=1e6)opts.push({v:'r',label:'Retire',sub:'as a millionaire',key:'r'});
+  const w=opts.map(o=>o.label);
+  const c=await choose(`Shall I ${w.slice(0,-1).join(', ')}, or ${w[w.length-1]}?`,opts);
+  if(c==='b')await buy();
+  else if(c==='s')await sell();
+  else if(c==='v')await bank();
+  else if(c==='t')await transfer();
+  else if(c==='r'){log("You're a  M I L L I O N A I R E !",'big');await endGame('retire')}
+  else if(c==='q'){
+   if(G.hold<0){await note('Your ship is overloaded, Taipan!!');continue}
+   const d=await chooseDest();if(!d)continue;
+   G.dest=d;G.phase='voyage';save();return}
+ }
+}
+async function buy(){
+ const g=await choose('What do you wish me to buy, Taipan?',goodsOpts(i=>`${fancy(G.price[i])} · afford ${fancy(Math.floor(G.cash/G.price[i]))}`));
+ if(g<0)return;
+ const afford=Math.floor(G.cash/G.price[g]),fits=Math.max(0,Math.min(afford,G.hold));
+ for(;;){
+  const n=await amount(`You can afford ${fancy(afford)}. How much ${LONG[g]} shall I buy, Taipan?`,[{label:`Afford ${fancy(afford)}`,v:afford},{label:`Fits ${fancy(fits)}`,v:fits}]);
+  if(!n)return;
+  if(n<=afford){G.cash-=n*G.price[g];G.hg[g]+=n;G.hold-=n;render();coin();if(G.hold<0)log('Your ship is overloaded, Taipan!!');return}
+  log(`You can only afford ${fancy(afford)}, Taipan.`)}
+}
+async function sell(){
+ const g=await choose('What do you wish me to sell, Taipan?',goodsOpts(i=>`${fancy(G.price[i])} · have ${fancy(G.hg[i])}`,i=>!G.hg[i]));
+ if(g<0)return;
+ for(;;){
+  const n=await amount(`You have ${fancy(G.hg[g])}. How much ${LONG[g]} shall I sell, Taipan?`,[{label:`All ${fancy(G.hg[g])}`,v:G.hg[g]}]);
+  if(!n)return;
+  if(n<=G.hg[g]){G.hg[g]-=n;G.hold+=n;G.cash+=n*G.price[g];render();coin();return}
+  log(`You have only ${fancy(G.hg[g])}, Taipan.`)}
+}
+async function bank(){
+ for(;;){const n=await amount('How much will you deposit?',[{label:`All ${fancy(G.cash)}`,v:G.cash}]);
+  if(!n)break;if(n<=G.cash){G.cash-=n;G.bank+=n;render();coin();break}
+  log(`Taipan, you only have ${fancy(G.cash)} in your wallet.`)}
+ for(;;){const n=await amount('How much will you withdraw?',[{label:`All ${fancy(G.bank)}`,v:G.bank}]);
+  if(!n)break;if(n<=G.bank){G.bank-=n;G.cash+=n;render();coin();break}
+  log(`Taipan, you only have ${fancy(G.bank)} in the bank.`)}
+}
+async function transfer(){
+ if(G.hg.every(x=>!x)&&G.hkw.every(x=>!x)){await note('You have no cargo, Taipan.');return}
+ for(let i=0;i<4;i++){
+  if(G.hg[i]>0)for(;;){
+   const room=WAREHOUSE-inUse(),max=Math.min(G.hg[i],room);
+   const n=await amount(`How much ${LONG[i]} shall I move to the warehouse, Taipan?`,[{label:`All ${fancy(max)}`,v:max}]);
+   if(!n)break;
+   if(n>G.hg[i]){log(`You have only ${fancy(G.hg[i])}, Taipan.`);continue}
+   if(n>room){log(`Your warehouse will only hold an additional ${fancy(room)}, Taipan!`);continue}
+   G.hg[i]-=n;G.hkw[i]+=n;G.hold+=n;render();break}
+  if(G.hkw[i]>0)for(;;){
+   const n=await amount(`How much ${LONG[i]} shall I move aboard, Taipan?`,[{label:`All ${fancy(G.hkw[i])}`,v:G.hkw[i]},{label:`Fits ${fancy(Math.max(0,Math.min(G.hkw[i],G.hold)))}`,v:Math.max(0,Math.min(G.hkw[i],G.hold))}]);
+   if(!n)break;
+   if(n>G.hkw[i]){log(`You have only ${fancy(G.hkw[i])}, Taipan.`);continue}
+   G.hkw[i]-=n;G.hg[i]+=n;G.hold-=n;render();if(G.hold<0)log('Your ship is overloaded, Taipan!!');break}
+ }
+}
+function chooseDest(){
+ view('map');mapSvg(true);
+ const opts=[];for(let p=1;p<=7;p++)opts.push({v:p,label:`${p}) ${PORTS[p]}`,key:String(p),off:p===G.port});
+ opts.push({v:0,label:'Stay in port',key:'Escape',cls:'wide'});
+ const pr=choose('Taipan, do you wish me to go to:',opts);
+ mapPick=p=>{if(p===G.port){log("You're already here, Taipan.");return}settle(p)};
+ return pr;
+}
+
+/* ---------- At sea ---------- */
+async function voyage(){
+ const from=G.port;
+ clearLog();log(`Sailing to ${PORTS[G.dest]} . . .`,'h');
+ await sailAnim(from,G.dest);
+ let res=null;
+ if(randi(G.bp)===0){
+  const n=randi(Math.floor(G.capacity/10)+G.guns)+1;
+  res=await battle(GENERIC,n);
+ }
+ if(res===null&&randi(4+8*G.li)===0){
+  view('map');log("Li Yuen's pirates, Taipan!!",'big');boom(.15);
+  if(G.li>0)await note('Good joss!! They let us be!!');
+  else{const n=randi(Math.floor(G.capacity/5)+G.guns)+5;await note(`${n} ships of Li Yuen's pirate fleet, Taipan!!`);res=await battle(LI_YUEN,n)}
+ }
+ if(randi(10)===0){                                                      // storm
+  view('map');log('Storm, Taipan!!','big');boom(.3,.9,400);buzz(120);await wait(700);
+  if(randi(30)===0){log("   I think we're going down!!");await wait(1200);
+   if(G.damage/G.capacity*3*rnd()>=1){await note("We're going down, Taipan!!");await endGame('storm')}}
+  D.st.storms++;log('    We made it!!');
+  if(randi(3)===0){const o=G.dest;while(G.dest===o)G.dest=randi(7)+1;await note(`We've been blown off course to ${PORTS[G.dest]}`)}
+  else await cont();
+ }
+ G.month++;if(G.month===13){G.month=1;G.year++;G.ec+=10;G.ed+=.5}
+ G.debt=Math.floor(G.debt+G.debt*.1);G.bank=Math.floor(G.bank+G.bank*.005);
+ G.port=G.dest;setPrices();G.voyages++;D.st.voyages++;
+ clearLog();log(`Arriving at ${PORTS[G.port]}...`,'h');
+ G.phase='events';save();
+}
+const SHIP=' |\\  \n_|_\\_\n\\___/';
+async function battle(id,num){
+ view('battle');clearLog();
+ const s0=num,t=months(),booty=Math.floor(t/4)*1000*num+randi(1000)+250,scr=new Array(10).fill(0);
+ let onScreen=0,orders=0,ok=0,ik=1;
+ const fleet=$('fleet');fleet.innerHTML='';const cells=[];
+ for(let i=0;i<10;i++){const p=document.createElement('pre');p.className='ship empty';p.textContent=SHIP;fleet.appendChild(p);cells.push(p)}
+ const show=()=>{for(let i=0;i<10;i++){if(scr[i]>0&&onScreen<=num)cells[i].className='ship'}
+  $('b-top').textContent=`${num} ship${num===1?'':'s'} attacking, Taipan!`;
+  $('b-more').textContent=num>onScreen?`+ ${num-onScreen} more`:'';
+  const st=status();$('b-sea').textContent=`Seaworthiness: ${shape(st)} (${st}%)`;$('b-guns').textContent=`Guns ${G.guns}`};
+ const fill=()=>{for(let i=0;i<10;i++)if(onScreen<num&&scr[i]===0){scr[i]=Math.floor(G.ec*rnd()+20);onScreen++;cells[i].className='ship'}show()};
+ const remove=k=>{let n=k;for(let i=9;i>=0&&n>0;i--)if(scr[i]>0){scr[i]=0;onScreen--;n--;cells[i].className='ship sink'}};
+ log(`${num} hostile ship${num===1?'':'s'} approaching, Taipan!`,'big');boom(.12,.3);
+ fill();
+ for(;;){
+  if(status()<=0){log("The buggers got us, Taipan!!!\nIt's all over, now!!!",'big');buzz([200,100,400]);boom(.4,1.2,300);D.st.sunk++;await cont();await endGame('sunk')}
+  show();
+  orders=await choose('Shall we Fight, Run, or Throw cargo?',[{v:1,label:'Fight',sub:G.guns?`${G.guns} gun${G.guns>1?'s':''}`:'no guns',key:'f'},{v:2,label:'Run',key:'r'},{v:3,label:'Throw cargo',key:'t'}],'three');
+  if(orders===1){
+   if(G.guns>0){
+    ok=3;ik=1;let sk=0;log("Aye, we'll fight 'em, Taipan.");await wait(300);log("We're firing on 'em, Taipan!");
+    const per=Math.max(40,Math.min(160,1600/G.guns));
+    for(let g=0;g<G.guns;g++){
+     if(scr.every(x=>x===0)){if(num>onScreen)fill();else break}
+     if(scr.every(x=>x===0))break;
+     let k;do k=randi(10);while(scr[k]===0);
+     cells[k].className='ship hit';boom(.08,.18,1400);await wait(per);
+     scr[k]-=randi(30)+10;
+     if(scr[k]<=0){scr[k]=0;onScreen--;num--;sk++;G.sunk++;cells[k].className='ship sink';beep(200,.3,60,'sawtooth',.05)}
+     else cells[k].className='ship';
+     show();if(num===0)break}
+    log(sk>0?`Sunk ${sk} of the buggers, Taipan!`:"Hit 'em, but didn't sink 'em, Taipan!");
+    if(randi(s0)>num*.6/id&&num>2){const ran=randi(Math.max(1,Math.floor(num/3/id)))+1;num-=ran;remove(Math.min(ran,onScreen));fill();await wait(400);log(`${ran} ran away, Taipan!`)}
+   }else log('We have no guns, Taipan!!');
+  }else if(orders===3){
+   const g=await choose('What shall I throw overboard, Taipan?',GOODS.map((x,i)=>({v:i,label:LONG[i],sub:`${fancy(G.hg[i])} aboard`,key:x[0],off:!G.hg[i]})).concat([{v:4,label:'Everything',key:'*',off:G.hg.every(x=>!x)},{v:-1,label:'Never mind',key:'Escape'}]),'');
+   let amt=0;
+   if(g<0)amt=0;
+   else if(g===4){amt=G.hg.reduce((a,b)=>a+b,0);G.hg=[0,0,0,0]}
+   else{const n=await amount(`How much ${LONG[g]}, Taipan?`,[{label:`All ${fancy(G.hg[g])}`,v:G.hg[g]}]);amt=Math.min(n||0,G.hg[g]);G.hg[g]-=amt}
+   G.hold+=amt;
+   if(amt>0){log("Let's hope we lose 'em, Taipan!");ok+=Math.floor(amt/10)}else log("There's nothing there, Taipan!");
+  }
+  if(orders===2||orders===3){
+   if(orders===2)log("Aye, we'll run, Taipan.");
+   ok+=ik++;await wait(500);
+   if(randi(ok)>randi(num)){log("We got away from 'em, Taipan!",'big');beep(400,.4,900,'sine',.05);await cont();return 'escaped'}
+   log("Couldn't lose 'em.");
+   if(num>2&&randi(5)===0){const lost=Math.floor(randi(num)/2)+1;num-=lost;remove(Math.min(lost,onScreen));fill();log(`But we escaped from ${lost} of 'em!`)}
+  }
+  if(num>0){
+   await wait(400);log("They're firing on us, Taipan!");boom(.25,.4,700);document.body.classList.add('ouch');setTimeout(()=>document.body.classList.remove('ouch'),260);buzz(60);
+   await wait(500);
+   let i=Math.min(num,15);
+   const pct=G.damage/G.capacity*100;
+   if(G.guns>0&&(randi(100)<pct||pct>80)){i=1;G.guns--;G.hold+=10;log('The buggers hit a gun, Taipan!!')}
+   G.damage=Math.floor(G.damage+G.ed*i*id*rnd()+Math.floor(i/2));
+   show();
+   if(id===GENERIC&&randi(20)===0){log("Li Yuen's fleet drove them off!",'big');await cont();return 'drove'}
+   log("We've been hit, Taipan!!");
+  }else break;
+ }
+ if(orders===1){
+  log("We got 'em all, Taipan!",'big');await cont();
+  log(`We captured some booty.\nIt's worth ${fancy(booty)}!`,'big');G.cash+=booty;D.st.booty+=booty;coin();await cont();return 'won'}
+ log("They're all gone, Taipan!",'big');await cont();return 'gone';
+}
+
+/* ---------- The end ---------- */
+async function endGame(why){
+ const net=G.cash+G.bank-G.debt,t=months(),score=Math.floor(net/100/Math.pow(t,1.1)),cap=G.capacity,guns=G.guns;
+ const r=RATINGS.find(x=>score>=x[1]);
+ const e={firm:G.firm,score,rating:r[0],net,why,months:t,date:new Date().toLocaleDateString('en-GB')};
+ D.hi=[...D.hi,e].sort((a,b)=>b.score-a.score).slice(0,10);
+ D.st.best=Math.max(D.st.best,score);if(why==='retire')D.st.millionaires++;
+ const rank=D.hi.indexOf(e)+1,yrs=Math.floor((t-1)/12),mos=(t-1)%12,pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+ G=null;save();
+ view('title');render();
+ log('Your final status:','h');
+ log(`Net cash: ${fancy(net)}\nShip size: ${fancy(cap)} units with ${pl(guns,'gun')}\nYou traded for ${pl(yrs,'year')} and ${pl(mos,'month')}\nYour score is ${fancy(score)}.`);
+ log(`Your rating: ${r[0]}`,'big');
+ if(score<0)log('The crew has requested that you stay on shore for their safety!!');
+ if(rank===1)log('A new best score, Taipan!','big');else if(rank)log(`Number ${rank} on your score list.`);
+ for(;;){const c=await choose('',[{v:1,label:'Play again',key:'Enter'},{v:2,label:'Scores',key:'s'}]);if(c===1)break;openPanel('scores')}
+ throw new GameOver();
+}
+
+/* ---------- Main loop ---------- */
+async function main(){
+ for(;;){
+  try{
+   if(!G)await title();
+   else{clearLog();log(`Welcome back, Taipan.`,'h')}
+   for(;;){
+    if(G.phase==='voyage')await voyage();
+    if(G.phase==='events'){await portEvents();G.phase='port';save()}
+    await portMenu();
+   }
+  }catch(e){
+   pending=null;skip=null;
+   if(e instanceof Abort||e instanceof GameOver)continue;
+   console.error(e);log('Something went wrong, Taipan: '+e.message);
+   try{await choose('',[{v:1,label:'Start a new game'}],'one')}catch(x){}
+   G=null;save();
+  }
+ }
+}
+
+/* ---------- Panels ---------- */
+/* In the app (file:) the Android back button closes a panel through the history. */
+const H=location.protocol==='file:';let inHist=false,cur='',confirmNew=false;
+const pbtn=(id,t,c='')=>`<button data-do="${id}" class="${c}">${t}</button>`;
+const pick=(k,v,t,u)=>`<button data-set="${k}:${v}" class="${String(S[k])===String(v)?'aan':''}">${t}${u?`<small>${u}</small>`:''}</button>`;
+const P={
+ menu:()=>`<h1>TAIPAN!</h1>${pbtn('close','Continue','vol')}${confirmNew?`<p>Abandon ${G?G.firm:'this game'} and start a new firm? The current game is not scored.</p><div class="rij">${pbtn('new','Yes, start over')}${pbtn('nonew','No')}</div>`:pbtn('askNew','New game','vol')}
+ <div class="rij" style="margin-top:8px">${pbtn('help','How to play')}${pbtn('scores','Scores')}</div>
+ <h2>Screen</h2><div class="rij">${[['green','Green'],['amber','Amber'],['white','White'],['c64','C64']].map(a=>pick('theme',a[0],a[1])).join('')}</div>
+ <h2>Battle speed</h2><div class="rij">${[['slow','Slow'],['normal','Normal'],['fast','Fast'],['instant','Instant']].map(a=>pick('speed',a[0],a[1])).join('')}</div>
+ <h2>Effects</h2><div class="rij">${[['scan','Scanlines'],['sound','Sound'],['vibrate','Vibration']].map(a=>`<button data-tog="${a[0]}" class="${S[a[0]]?'aan':''}">${a[1]}: ${S[a[0]]?'on':'off'}</button>`).join('')}</div>
+ <p style="color:var(--dim)">Based on Taipan! by Art Canfil (1982), following the rules of Jay Link's terminal version.</p>`,
+ help:()=>`<h1>HOW TO PLAY</h1>
+ <p>It is 1860 and you are the Taipan of a small trading firm in Hong Kong. Buy cheap, sell dear, and make your fortune trading Opium, Silk, Arms and General Cargo between seven ports of the China Sea. Retire in Hong Kong once you are worth a million, or trade on for a higher score.</p>
+ <h2>Trading</h2><p>Prices differ per port and change with every visit; now and then a price crashes or soars. Each unit of cargo takes one space in your hold and each gun takes ten. An overloaded ship cannot sail. A voyage takes a month.</p>
+ <h2>Hong Kong</h2><p><b>Bank</b>: pays 0.5% interest a month. <b>Warehouse</b>: stores 10,000 units, though thieves strike now and then. <b>Elder Brother Wu</b>: lends up to twice your cash at a crushing 10% a month. Keep your debt in check. <b>Mc Henry</b>: repairs your ship. <b>Li Yuen</b>: pay his donation to the temple of Tin Hau and his pirate fleet leaves you alone, for a while.</p>
+ <h2>At sea</h2><p>Pirates attack in growing numbers. <b>Fight</b> with your guns, <b>Run</b> (your chances grow each round), or <b>Throw cargo</b> overboard to lighten the ship. Win a fight and you take booty. Storms may blow you off course, or sink a badly damaged ship. Ships and guns are sometimes offered in port.</p>
+ <h2>Score</h2><p>Net worth (cash + bank − debt) divided by 100, divided by the months traded to the power 1.1. The sooner you get rich, the better.</p>
+ <table>${RATINGS.map(r=>`<tr><td>${r[0]}</td><td>${r[2]}</td></tr>`).join('')}</table>
+ <h2>Controls</h2><p>Tap the buttons, or use the first letter of an order on a keyboard (B, S, V, T, Q, R; F, R, T at sea; Y, N; 1–7 for ports). Tap the screen to hurry the action along.</p>${pbtn('menu','Back to menu','vol')}`,
+ scores:()=>{const s=D.st;return`<h1>SCORES</h1>${D.hi.length?'<table>'+D.hi.map((e,i)=>`<tr><td>${i+1}. ${esc(e.firm)}<br><small style="color:var(--dim)">${e.rating} · ${e.why==='retire'?'retired':e.why==='sunk'?'sunk by pirates':e.why==='storm'?'lost in a storm':''} · ${e.date}</small></td><td>${fancy(e.score)}</td></tr>`).join('')+'</table>':'<p>No scores yet.</p>'}
+ <h2>All games together</h2><table>${[['Firms founded',s.games],['Millionaires',s.millionaires],['Best score',s.best],['Voyages',s.voyages],['Pirate ships sunk',s.sunk],['Booty taken',s.booty],['Storms survived',s.storms]].map(r=>`<tr><td>${r[0]}</td><td>${fancy(r[1])}</td></tr>`).join('')}</table>${pbtn('close','Back','vol')}`}
+};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function openPanel(n){cur=n;const p=$('paneel');p.firstElementChild.innerHTML=P[n]();if(p.hidden){p.hidden=false;p.scrollTop=0;if(H&&!inHist){history.pushState({p:1},'');inHist=true}}else if(openPanel.last!==n)p.scrollTop=0;openPanel.last=n}
+function closePanel(fromPop){const p=$('paneel');if(p.hidden)return;p.hidden=true;cur='';confirmNew=false;if(inHist){inHist=false;if(!fromPop)history.back()}}
+addEventListener('popstate',()=>{if(inHist)closePanel(true)});
+$('paneel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;beep(700,.02,700,'square',.02);
+ if(b.dataset.set){const[k,v]=b.dataset.set.split(':');S[k]=v}
+ else if(b.dataset.tog)S[b.dataset.tog]=!S[b.dataset.tog];
+ else{const d=b.dataset.do;
+  if(d==='close')closePanel();
+  else if(d==='askNew'){confirmNew=true;openPanel('menu')}
+  else if(d==='nonew'){confirmNew=false;openPanel('menu')}
+  else if(d==='new')restart();
+  else openPanel(d);
+  return}
+ save();theme();openPanel(cur)});
+function restart(){
+ G=null;save();closePanel();clearLog();
+ const p=pending;pending=null;keys=null;mapPick=null;skip=null;$('ask').textContent='';$('acts').innerHTML='';
+ if(p)p.rej(new Abort());
+}
+$('bmenu').onclick=()=>openPanel('menu');
+R.addEventListener('click',()=>{if(skip)skip()});
+
+/* ---------- Keyboard ---------- */
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!$('paneel').hidden){if(e.key==='Escape')closePanel();return}
+ if(e.target.tagName==='INPUT')return;
+ if(skip&&(e.key===' '||e.key==='Enter')){e.preventDefault();skip();return}
+ if(!keys)return;const k=e.key.toLowerCase();
+ if(k in keys){e.preventDefault();const v=keys[k];if(typeof v==='function')v();else settle(v)}
+ else if(e.key==='Escape')openPanel('menu');
+});
+
+theme();render();main();
+</script>
+</body>
+</html>
